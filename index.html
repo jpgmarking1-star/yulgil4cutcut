@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 율길초 알뜰장터 🛍️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        /* [기본 환경 설정] */
+        body {
+            background-color: #f3f0f7;
+            font-family: 'Jua', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px;
+            margin: 0;
+            color: #495057;
+        }
+
+        /* 웹페이지 상단 메인 타이틀 */
+        .site-title {
+            font-size: 2.4rem;
+            color: #8a5aed;
+            margin: 0 0 10px 0;
+            text-shadow: 2px 2px 0px #ffffff, 4px 4px 0px #e1d5f5;
+            text-align: center;
+            animation: bounce 1.5s infinite;
+        }
+
+        /* 카메라 컨트롤러 박스 */
+        .camera-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+            background: white;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            width: 340px;
+        }
+        #webcam {
+            width: 320px;
+            height: 240px;
+            background-color: #333;
+            border-radius: 12px;
+            transform: scaleX(-1);
+            object-fit: cover;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .layout-switcher, .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn {
+            border: none;
+            padding: 10px 15px;
+            font-size: 1.1rem;
+            font-family: 'Jua', sans-serif;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+        .btn-toggle { background-color: #fff; color: #8a5aed; border: 2px solid #8a5aed; }
+        .btn-toggle.active { background-color: #8a5aed; color: white; }
+        .btn-shoot { background-color: #7209b7; color: white; }
+        .btn-save { background-color: #4ea8de; color: white; }
+        .btn:hover { transform: scale(1.03); }
+        
+        #countdown {
+            font-size: 1.8rem;
+            color: #8a5aed;
+            height: 35px;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        /* ─── [인생네컷 실물 프레임] ─── */
+        .four-cut-frame {
+            background-color: #f3e8ff; /* 파스텔 연보라 */
+            padding: 40px 25px 30px 25px;
+            box-shadow: 0px 15px 40px rgba(138, 90, 237, 0.2);
+            border-radius: 2px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+            transition: width 0.3s ease;
+        }
+
+        /* ✨ 세로형에서도 자로 잰 듯 완벽한 정중앙 정렬을 보장하는 헤더 설정 */
+        .frame-header {
+            width: 100%;
+            margin-bottom: 25px;
+            z-index: 5;
+            display: flex;
+            justify-content: center; 
+            align-items: center;
+            box-sizing: border-box;
+        }
+        .main-title-text {
+            font-size: 1.8rem;
+            color: #5a189a;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            text-align: center;
+            margin: 0 auto; /* 좌우 마진 자동 분배로 중앙 고정 */
+        }
+
+        /* 사진 배치 영역 */
+        .photo-area {
+            display: grid;
+            width: 100%;
+            z-index: 2;
+        }
+
+        .photo-slot {
+            width: 100%;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .photo-slot canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        /* 🔄 [레이아웃 분기 세팅] */
+        /* 1. 세로 네컷: 기존 슬림형 (360px) */
+        .four-cut-frame.vertical {
+            width: 360px;
+        }
+        .four-cut-frame.vertical .photo-area {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .four-cut-frame.vertical .photo-slot {
+            aspect-ratio: 4 / 3; /* 세로형의 표준 비율 */
+        }
+
+        /* 2. 가로 네컷: 모노맨션형 와이드 (720px) */
+        .four-cut-frame.horizontal {
+            width: 720px;
+        }
+        .four-cut-frame.horizontal .photo-area {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        .four-cut-frame.horizontal .photo-slot {
+            aspect-ratio: 3 / 4; /* 가로형 속 세로 사진 비율 */
+        }
+
+        /* 4번째 사진 날짜 */
+        .photo-date {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.8rem;
+            color: #7b2cbf;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 2px 6px;
+            border-radius: 4px;
+            z-index: 20;
+        }
+
+        /* 🧸 [데코레이션] 사진 옆 여백에 배치하여 중앙 정렬을 방해하지 않음 */
+        .sticker {
+            position: absolute;
+            z-index: 10;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.08));
+        }
+        /* 왼쪽 사이드 스티커 */
+        .st-bear-l { top: 180px; left: -15px; font-size: 2.5rem; }
+        .st-bubble-l { bottom: 250px; left: -25px; font-size: 2.2rem; }
+        .st-balloon-l { bottom: 80px; left: -20px; font-size: 2.5rem; }
+        
+        /* 오른쪽 사이드 스티커 */
+        .st-bubble-r { top: 220px; right: -25px; font-size: 2.2rem; }
+        .st-bear-r { bottom: 180px; right: -20px; font-size: 2.5rem; }
+        .st-balloon-r { top: 45%; right: -25px; font-size: 2.8rem; }
+
+        /* 하단 찰칵포티부스 */
+        .frame-footer {
+            margin-top: 35px;
+            font-size: 1.8rem;
+            color: #3c096c;
+            text-align: center;
+            width: 100%;
+            letter-spacing: 3px;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1 class="site-title">🛍️ 2026 율길초 알뜰장터 🛍️</h1>
+
+    <div class="camera-container">
+        <video id="webcam" autoplay playsinline></video>
+        <div id="countdown">원하는 모드를 선택하세요!</div>
+        
+        <div class="control-group">
+            <div class="layout-switcher">
+                <button id="btn-v" class="btn btn-toggle active" onclick="changeLayout('vertical')">🧍 세로 슬림</button>
+                <button id="btn-h" class="btn btn-toggle" onclick="changeLayout('horizontal')">🧍‍♂️ 가로 2x2</button>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-shoot" onclick="startCapture()">📸 촬영 시작</button>
+                <button class="btn btn-save" onclick="saveFrame()">💾 사진 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="hidden-canvas" style="display:none;"></canvas>
+
+    <div class="four-cut-frame vertical" id="photo-frame">
+        
+        <span class="sticker st-bear-l">🧸</span>
+        <span class="sticker st-bubble-l">🫧</span>
+        <span class="sticker st-balloon-l">🎈</span>
+        <span class="sticker st-bubble-r">🫧</span>
+        <span class="sticker st-bear-r">🧸</span>
+        <span class="sticker st-balloon-r">🎈</span>
+        
+        <div class="frame-header">
+            <div class="main-title-text">✨ 2026 율길초 알뜰장터 ✨</div>
+        </div>
+
+        <div class="photo-area">
+            <div class="photo-slot" id="slot-0"><span style="opacity:0.2; font-size:3rem;">📸</span></div>
+            <div class="photo-slot" id="slot-1"><span style="opacity:0.2; font-size:3rem;">📸</span></div>
+            <div class="photo-slot" id="slot-2"><span style="opacity:0.2; font-size:3rem;">📸</span></div>
+            <div class="photo-slot" id="slot-3">
+                <span style="opacity:0.2; font-size:3rem;">📸</span>
+                <div class="photo-date">2026.05.21.</div>
+            </div>
+        </div>
+
+        <div class="frame-footer">
+            💜 찰칵포티부스 💜
+        </div>
+        
+    </div>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const hiddenCanvas = document.getElementById('hidden-canvas');
+        const countdownEl = document.getElementById('countdown');
+        const frameEl = document.getElementById('photo-frame');
+        let currentSlot = 0;
+
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { alert("카메라를 찾을 수 없습니다."); });
+
+        function changeLayout(type) {
+            if (type === 'vertical') {
+                frameEl.className = 'four-cut-frame vertical';
+                document.getElementById('btn-v').classList.add('active');
+                document.getElementById('btn-h').classList.remove('active');
+            } else {
+                frameEl.className = 'four-cut-frame horizontal';
+                document.getElementById('btn-h').classList.add('active');
+                document.getElementById('btn-v').classList.remove('active');
+            }
+        }
+
+        function startCapture() {
+            currentSlot = 0;
+            shoot();
+        }
+
+        function shoot() {
+            if (currentSlot >= 4) {
+                countdownEl.innerText = "촬영 완료! 💾 저장해 주세요!";
+                return;
+            }
+
+            let count = 3;
+            countdownEl.innerText = count;
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) { countdownEl.innerText = count; }
+                else {
+                    clearInterval(timer);
+                    countdownEl.innerText = "찰칵! 📸";
+                    capture(currentSlot);
+                    currentSlot++;
+                    setTimeout(shoot, 1500);
+                }
+            }, 1000);
+        }
+
+        function capture(idx) {
+            const ctx = hiddenCanvas.getContext('2d');
+            hiddenCanvas.width = video.videoWidth;
+            hiddenCanvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = hiddenCanvas.width;
+            canvas.height = hiddenCanvas.height;
+            canvas.getContext('2d').drawImage(hiddenCanvas, 0, 0);
+
+            const slot = document.getElementById(`slot-${idx}`);
+            if(idx === 3) {
+                const span = slot.querySelector('span');
+                if(span) span.remove();
+                slot.insertBefore(canvas, slot.firstChild);
+            } else {
+                slot.innerHTML = '';
+                slot.appendChild(canvas);
+            }
+        }
+
+        function saveFrame() {
+            countdownEl.innerText = "이미지 생성 중... ⏱️";
+            html2canvas(frameEl, { scale: 2, useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = '2026_율길초_알뜰장터_추억.png';
+                link.href = canvas.toDataURL();
+                link.click();
+                countdownEl.innerText = "저장 성공! 💜";
+            });
+        }
+    </script>
+</body>
+</html>
